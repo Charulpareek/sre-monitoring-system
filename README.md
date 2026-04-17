@@ -1,7 +1,7 @@
 # SRE Monitoring and Alerting System
 
 ## 📌 Overview
-This project is a Python-based system monitoring and alerting tool inspired by Site Reliability Engineering (SRE) practices. It continuously monitors system metrics such as CPU and memory usage, performs service health checks, and provides real-time alerts through a CLI dashboard.
+This project is a Designed to simulate production-grade Site Reliability Engineering (SRE) practices including monitoring, observability, and fault tolerance. It continuously monitors system metrics such as CPU and memory usage, performs service health checks, and provides real-time alerts through a CLI dashboard.
 
 The system is designed with a modular architecture and is containerized using Docker to ensure consistent execution across environments.
 
@@ -15,7 +15,8 @@ The system is designed with a modular architecture and is containerized using Do
 - Structured logging for observability  
 - Modular architecture for maintainability  
 - Real-time CLI dashboard using Rich  
-- Dockerized deployment  
+- Dockerized deployment
+- Real-time system observability with live dashboard updates
 
 ---
 
@@ -25,11 +26,17 @@ The system follows a modular architecture:
 
 - **Monitoring Layer** → Collects CPU, memory, and service health metrics  
 - **Alerting Layer** → Determines system state based on thresholds  
-- **Logging Layer** → Stores structured logs in JSON format  
+- **Logging Layer** → Structured logs are stored in JSON format to enable observability and easier debugging in production-like environments.
 - **Visualization Layer** → Displays real-time data using a CLI dashboard  
 
 ---
+## ⚙️ Configuration
 
+The system uses a `config.json` file to configure:
+- Target service URL
+- CPU threshold
+- Monitoring interval
+- Retry attempts
 ## 📊 Output
 
 ### 🔹 Real-Time Dashboard
