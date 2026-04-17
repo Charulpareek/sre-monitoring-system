@@ -1,0 +1,6 @@
+{
+  "url": "https://google.com",
+  "cpu_threshold": 80,
+  "interval": 5,
+  "retries": 3
+}
