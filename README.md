@@ -74,31 +74,46 @@ docker build -t sre-monitor .
 docker run -it sre-monitor
 ```
 ## 🧠 Key Concepts Demonstrated
--Monitoring and observability
--Fault tolerance using retry logic
--Incident detection and alerting
--Modular system design
--Containerization using Docker
+
+- Monitoring and observability  
+- Fault tolerance using retry logic  
+- Incident detection and alerting  
+- Modular system design  
+- Containerization using Docker  
+
 ---
-##📂 Project Structure
+## 📂 Project Structure
+```
 sre-monitor/
-│── monitor/
-│   ├── cpu.py
-│   ├── service.py
-│   ├── alert.py
-│   ├── logger.py
-│   └── dashboard.py
-│── images/
-│── main.py
-│── config.json
-│── Dockerfile
-│── README.md
+│
+├── monitor/
+│ ├── init.py
+│ ├── cpu.py
+│ ├── service.py
+│ ├── alert.py
+│ ├── logger.py
+│ └── dashboard.py
+│
+├── images/
+│ ├── dashboard.png
+│ ├── docker-dashboard.png
+│ ├── docker-desktop.png
+│ └── logs.png
+│
+├── main.py
+├── config.json
+├── Dockerfile
+├── .gitignore
+└── README.md
+```
 ---
 ## 🔮 Future Improvements
--Email or Slack alert integration
--Web-based dashboard (UI)
--Prometheus & Grafana integration
--Distributed monitoring support
+
+- Email or Slack alert integration  
+- Web-based dashboard (UI)  
+- Prometheus & Grafana integration  
+- Distributed monitoring support  
+
 ---
 ## 📌 Conclusion
 This project demonstrates practical implementation of SRE principles including monitoring, reliability, observability, and deployment. It reflects real-world engineering practices and is suitable for backend and Site Reliability Engineering roles.
