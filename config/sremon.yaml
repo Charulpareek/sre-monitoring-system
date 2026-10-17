@@ -1,0 +1,53 @@
+# Example production configuration. Copy and adapt.
+# Validate with:  sremon check-config -c config/sremon.yaml
+
+server:
+  database: /data/sremon.db
+  retention: 35d            # must cover the longest SLO window
+  evaluation_interval: 15s
+  log_format: json
+
+targets:
+  - name: website
+    url: https://example.com/
+    interval: 30s
+    timeout: 5s
+    retries: 1
+    expect:
+      - status == 200
+      - latency < 1500
+    slo: { objective: 99.9, window: 30d }
+    labels: { tier: critical }
+
+  - name: api
+    url: https://api.example.com/healthz
+    interval: 15s
+    timeout: 3s
+    retries: 2
+    headers: { Accept: application/json }
+    expect:
+      - status == 200
+      - latency < 500
+      - body contains "ok"
+    slo: { objective: 99.95, window: 30d }
+    labels: { tier: critical, team: platform }
+
+  - name: postgres
+    type: tcp
+    host: db.internal
+    port: 5432
+    interval: 30s
+    timeout: 3s
+    expect: [latency < 200]
+    slo: { objective: 99.9, window: 30d }
+    labels: { tier: critical, team: platform }
+
+incidents:
+  open_after: 3
+  resolve_after: 2
+
+alerting:
+  cooldown: 15m
+  channels:
+    - { type: slack, url: "${SLACK_WEBHOOK_URL:-}" }
+    - { type: webhook, url: "${ALERT_WEBHOOK_URL:-}" }

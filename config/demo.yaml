@@ -1,0 +1,69 @@
+# Demo configuration: watches the fake services from `sremon demo` plus a few
+# public endpoints. SLO windows are shortened to 1 day so that burn-rate
+# alerts can be seen within minutes; every other setting is production-like.
+#
+#   docker compose up            -> DEMO_HOST is set to "demo"
+#   sremon demo & sremon serve -c config/demo.yaml   -> defaults to localhost
+
+server:
+  database: ${SREMON_DATABASE:-data/sremon.db}
+  retention: 7d
+  evaluation_interval: 10s
+
+targets:
+  - name: payments
+    url: http://${DEMO_HOST:-localhost}:9000/payments/health
+    interval: 5s
+    timeout: 2s
+    expect:
+      - status == 200
+      - latency < 500
+      - body contains "ok"
+    slo: { objective: 99.9, window: 1d }
+    labels: { team: payments, tier: critical }
+
+  - name: auth
+    url: http://${DEMO_HOST:-localhost}:9000/auth/health
+    interval: 5s
+    timeout: 2s
+    expect: [status == 200, latency < 300]
+    slo: { objective: 99.5, window: 1d }
+    labels: { team: identity, tier: critical }
+
+  - name: search
+    url: http://${DEMO_HOST:-localhost}:9000/search/health
+    interval: 5s
+    timeout: 2s
+    expect: [status == 200, latency < 1000]
+    slo: { objective: 99.0, window: 1d }
+    labels: { team: discovery, tier: standard }
+
+  - name: npm-registry
+    url: https://registry.npmjs.org/
+    method: HEAD
+    interval: 30s
+    timeout: 5s
+    slo: { objective: 99.5, window: 1d }
+    labels: { tier: external }
+
+  - name: pypi
+    url: https://pypi.org/simple/
+    method: HEAD
+    interval: 30s
+    timeout: 5s
+    slo: { objective: 99.5, window: 1d }
+    labels: { tier: external }
+
+incidents:
+  open_after: 3
+  resolve_after: 2
+
+anomaly:
+  threshold: 4
+  warmup: 20
+
+alerting:
+  cooldown: 10m
+  channels:
+    - { type: slack, url: "${SLACK_WEBHOOK_URL:-}" }
+    - { type: discord, url: "${DISCORD_WEBHOOK_URL:-}" }

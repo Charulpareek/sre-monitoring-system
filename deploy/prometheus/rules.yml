@@ -1,0 +1,48 @@
+# sremon raises SLO and incident alerts itself. These rules cover what it
+# cannot: the monitor being down or stuck ("who watches the watchmen").
+groups:
+  - name: sremon-meta
+    rules:
+      - alert: SremonDown
+        expr: up{job="sremon"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: sremon is not responding to scrapes
+          description: No health checks or alerts are being produced while sremon is down.
+          runbook_url: https://github.com/Charulpareek/sre-monitoring-system/blob/main/docs/runbook.md#sremondown
+
+      - alert: SremonMissing
+        expr: absent(up{job="sremon"})
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: Prometheus has no sremon scrape target
+          runbook_url: https://github.com/Charulpareek/sre-monitoring-system/blob/main/docs/runbook.md#sremondown
+
+      - alert: SremonEvaluationStalled
+        expr: time() - sremon_last_evaluation_timestamp_seconds > 120
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: sremon is up but has not evaluated SLOs for {{ $value | humanizeDuration }}
+          runbook_url: https://github.com/Charulpareek/sre-monitoring-system/blob/main/docs/runbook.md#sremonevaluationstalled
+
+      - alert: SremonSkippingChecks
+        expr: increase(sremon_probe_skipped_total[10m]) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: sremon skipped scheduled checks for {{ $labels.target }}
+          description: The monitor is overloaded or a target's checks are overrunning their interval.
+          runbook_url: https://github.com/Charulpareek/sre-monitoring-system/blob/main/docs/runbook.md#sremonskippingchecks
+
+  - name: sremon-slo
+    rules:
+      - alert: ErrorBudgetExhausted
+        expr: sremon_slo_error_budget_remaining_ratio <= 0
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "{{ $labels.target }} has spent its entire error budget"
+          description: Apply the error budget policy; prioritise reliability work over feature releases.
+          runbook_url: https://github.com/Charulpareek/sre-monitoring-system/blob/main/docs/runbook.md#errorbudgetexhausted

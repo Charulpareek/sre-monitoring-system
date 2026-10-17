@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: pytest --cov --cov-report=term-missing
+
+  config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Validate sremon configs
+        run: for f in config/*.yaml; do sremon check-config -c "$f"; done
+      - name: Validate Prometheus config and alert rules
+        run: |
+          docker run --rm -v "$PWD/deploy/prometheus:/etc/prometheus:ro" \
+            --entrypoint promtool prom/prometheus:v2.53.0 check config /etc/prometheus/prometheus.yml
+
+  docker:
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker compose build sremon
+      - name: Start monitor and demo services
+        run: docker compose up -d --wait sremon demo
+      - name: Smoke test - outage is detected and resolved
+        run: |
+          set -euo pipefail
+          curl -fsS localhost:8000/readyz
+          curl -fsS -X POST localhost:9000/faults/payments \
+            -H 'content-type: application/json' -d '{"mode": "down", "duration_s": 25}'
+          sleep 25
+          curl -fsS 'localhost:8000/api/v1/incidents?state=active' | tee active.json
+          python3 -c "import json; assert any(i['target'] == 'payments' for i in json.load(open('active.json')))"
+          sleep 20
+          curl -fsS 'localhost:8000/api/v1/incidents?state=resolved' | tee resolved.json
+          python3 -c "import json; assert any(i['target'] == 'payments' for i in json.load(open('resolved.json')))"
+          curl -fsS localhost:8000/metrics | grep '^sremon_probe_up'
+      - name: Logs
+        if: always()
+        run: docker compose logs --no-color sremon demo | tail -n 100
+      - run: docker compose down -v
+        if: always()
